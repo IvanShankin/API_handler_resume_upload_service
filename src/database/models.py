@@ -11,6 +11,19 @@ class User(Base):
     requirements = relationship("Requirements", back_populates="user")
     resume = relationship("Resume", back_populates="user")
 
+
+class Resume(Base):
+    __tablename__ = 'resume'
+    resume_id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)
+    requirement_id = Column(Integer, ForeignKey('requirements.requirements_id'), nullable=False)
+    resume = Column(String(MAX_CHAR_RESUME), nullable=False)
+
+    user = relationship("User", back_populates="resume")
+    requirement = relationship("Requirements", back_populates="resume")
+    processing = relationship("Processing", back_populates="resume")
+
+
 class Requirements(Base):
     __tablename__ = "requirements"
     requirements_id = Column(Integer, primary_key=True, autoincrement=True)
@@ -18,16 +31,9 @@ class Requirements(Base):
     requirements = Column(String(MAX_CHAR_REQUIREMENTS), nullable=False)
 
     user = relationship("User", back_populates="requirements")
+    resume = relationship("Resume", back_populates="requirement")
     processing = relationship("Processing", back_populates="requirements")
 
-class Resume(Base):
-    __tablename__ = 'resume'
-    resume_id = Column(Integer, primary_key=True, autoincrement=True)
-    user_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)
-    resume = Column(String(MAX_CHAR_RESUME), nullable=False)
-
-    user = relationship("User", back_populates="resume")
-    processing = relationship("Processing", back_populates="resume")
 
 class Processing(Base):
     __tablename__ = "processing"

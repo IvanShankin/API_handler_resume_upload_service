@@ -13,7 +13,9 @@ from requests import main_router
 load_dotenv()
 KAFKA_TOPIC_NAME = os.getenv('KAFKA_TOPIC_NAME')
 
-app = FastAPI()
+app = FastAPI(
+    title="Upload Service"
+)
 
 app.include_router(main_router)
 
@@ -33,6 +35,6 @@ if __name__ == '__main__':
     uvicorn.run(
         "main:app",
         host="0.0.0.0",
-        port=8001,
+        port=8000,
         reload=True
     )

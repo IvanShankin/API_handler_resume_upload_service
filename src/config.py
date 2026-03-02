@@ -22,6 +22,7 @@ KEY_NEW_REQUIREMENTS = 'new_requirements'
 
 KEY_DELETE_PROCESSING = 'delete_processing'
 KEY_DELETE_REQUIREMENTS = 'delete_requirements'
+KEY_DELETE_RESUME = 'delete_resume'
 
 # данные для ключей Kafka (CONSUMER)
 KEY_NEW_USER = 'new_user'

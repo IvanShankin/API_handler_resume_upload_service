@@ -22,7 +22,7 @@ from src.config import STORAGE_TIME_REQUIREMENTS, STORAGE_TIME_RESUME, ALLOWED_E
     MAX_CHAR_RESUME, MAX_CHAR_REQUIREMENTS, KEY_NEW_REQUEST, KEY_NEW_RESUME, KEY_NEW_REQUIREMENTS, \
     RATE_LIMIT_START_PROCESSING_IN_MINUTES, START_PROCESSING_BLOCK_TIME
 from src.exception import (NotFoundData, NoRights, InvalidFileFormat, CorruptedFile, TooManyCharacters,
-                           EmptyFileException, ToManyRequest)
+                           EmptyFileException, ToManyRequest, NotFoundRequirements)
 
 
 load_dotenv()
@@ -30,7 +30,7 @@ KAFKA_TOPIC_NAME = os.getenv('KAFKA_TOPIC_NAME')
 KAFKA_TOPIC_PRODUCER_FOR_UPLOADING_DATA = os.getenv('KAFKA_TOPIC_PRODUCER_FOR_UPLOADING_DATA')
 KAFKA_TOPIC_PRODUCER_FOR_AI_HANDLER = os.getenv('KAFKA_TOPIC_PRODUCER_FOR_AI_HANDLER')
 
-router = APIRouter()
+router = APIRouter(prefix="/upload")
 
 async def extract_text_from_file(file: UploadFile, extensions: str, user_id: int) -> str:
     try:
@@ -54,9 +54,10 @@ async def extract_text_from_file(file: UploadFile, extensions: str, user_id: int
     except Exception:
         raise CorruptedFile(file.filename)
 
+
 async def add_requirements(
-        user_id: int,
-        requirements: str,
+    user_id: int,
+    requirements: str,
     redis_client: Redis,
     db: AsyncSession
 )-> RequirementsOut:
@@ -82,14 +83,23 @@ async def add_requirements(
     )
     return RequirementsOut(requirements_id=new_requirements.requirements_id)
 
+
 async def add_resume(
     user_id: int,
+    requirement_id: int,
     resume: str,
     redis_client: Redis,
     db: AsyncSession
 )->ResumeOut:
+    result_db = await db.execute(select(Requirements).where(Requirements.requirements_id == requirement_id))
+    requirement = result_db.scalar_one_or_none()
+
+    if not requirement:
+        raise NotFoundRequirements()
+
     new_resume = Resume(
         user_id=user_id,
+        requirement_id=requirement_id,
         resume=resume
     )
     db.add(new_resume)
@@ -105,11 +115,13 @@ async def add_resume(
         value={
             'resume_id': new_resume.resume_id,
             'user_id': user_id,
+            'requirement_id': requirement_id,
             'resume': new_resume.resume
         }
     )
 
     return ResumeOut(resume_id=new_resume.resume_id)
+
 
 @router.post('/create_requirements/text', response_model=RequirementsOut)
 async def create_requirements_text(
@@ -119,7 +131,6 @@ async def create_requirements_text(
         db: AsyncSession = Depends(get_db)
 ):
     return await add_requirements(current_user.user_id, data.requirements, redis_client, db)
-
 
 
 @router.post('/create_requirements/file', response_model=RequirementsOut)
@@ -151,12 +162,12 @@ async def create_resume_text(
         redis_client: Redis = Depends(get_redis),
         db: AsyncSession = Depends(get_db)
 ):
-    return await add_resume(current_user.user_id, data.resume, redis_client, db)
-
+    return await add_resume(current_user.user_id, data.requirement_id, data.resume, redis_client, db)
 
 
 @router.post('/create_resume/file', response_model=ResumeOut)
 async def create_resume_file(
+    requirement_id: int,
     file: UploadFile = File(..., max_size=10_000_000),  # 10MB лимит
     current_user: User = Depends(get_current_user),
     redis_client: Redis = Depends(get_redis),
@@ -174,7 +185,7 @@ async def create_resume_file(
     if len(resume) == 0:
         raise EmptyFileException(file.filename)
 
-    return await add_resume(current_user.user_id, resume, redis_client, db)
+    return await add_resume(current_user.user_id, requirement_id, resume, redis_client, db)
 
 
 @router.post('/start_processing', response_model=StartProcessingOut)
