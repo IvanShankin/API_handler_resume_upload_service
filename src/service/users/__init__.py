@@ -1,0 +1,25 @@
+from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.database.core import get_db
+from src.repository.database import UserRepository, get_user_repository
+from src.service.config import get_config
+from src.service.config.schemas import Config
+from src.service.users.users_service import UserService
+
+
+__all__ = [
+    "UserService"
+]
+
+
+async def get_users_service(
+    user_repo: UserRepository = Depends(get_user_repository),
+    session_db: AsyncSession = Depends(get_db),
+    conf: Config = Depends(get_config),
+) -> UserService:
+    return UserService(
+        user_repo=user_repo,
+        session_db=session_db,
+        config=conf,
+    )

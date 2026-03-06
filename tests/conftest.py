@@ -28,7 +28,7 @@ from sqlalchemy import delete, func, text
 from confluent_kafka.cimpl import NewTopic, TopicPartition
 from sqlalchemy.orm import sessionmaker
 
-from src.database.database import create_database, create_async_engine, SQL_DB_URL, get_db as original_get_db
+from src.database.core import create_database, create_async_engine, SQL_DB_URL, get_db as original_get_db
 from src.database.models import User, Requirements, Resume, Processing
 from src.dependencies import get_redis, admin_client
 from src.config import logger
@@ -120,7 +120,7 @@ def override_get_db_globally():
 @pytest_asyncio.fixture
 async def db_session() -> AsyncSession:
     """Соединение с БД"""
-    from src.database.database import get_db  # Импортируем после переопределения
+    from src.database.core import get_db  # Импортируем после переопределения
 
     db_gen = get_db()
     session = await db_gen.__anext__()

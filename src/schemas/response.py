@@ -1,16 +1,41 @@
-from pydantic import BaseModel
+from typing import List
+
+from pydantic import BaseModel, ConfigDict
+
 
 class UserOut(BaseModel):
     user_id: int
 
+
 class RequirementsOut(BaseModel):
-    requirements_id: int
+    requirement_id: int
+
+    model_config = ConfigDict(from_attributes=True)
+
 
 class ResumeOut(BaseModel):
     resume_id: int
 
+    model_config = ConfigDict(from_attributes=True)
+
+
 class StartProcessingOut(BaseModel):
     status: str
 
+    model_config = ConfigDict(from_attributes=True)
+
+
 class IsDeleteOut(BaseModel):
     is_deleted: bool
+
+
+class DeleteProcessingResponse(BaseModel):
+    processing_ids: List[int]
+
+
+class DeleteResumeResponse(DeleteProcessingResponse):
+    resume_ids: List[int]
+
+
+class DeleteRequirementsResponse(DeleteResumeResponse):
+    requirement_ids: List[int]

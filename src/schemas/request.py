@@ -1,26 +1,27 @@
 from typing import List
-
-from pydantic import BaseModel, Field, HttpUrl
-from src.config import MAX_CHAR_REQUIREMENTS, MAX_CHAR_RESUME
+from pydantic import BaseModel, Field
 
 
 class RequirementsRequest(BaseModel):
-    requirements: str = Field(..., max_length=MAX_CHAR_REQUIREMENTS)
+    requirements: str = Field(..., max_length=10000)
+
 
 class ResumeRequest(BaseModel):
-    resume: str = Field(..., max_length=MAX_CHAR_RESUME)
+    resume: str = Field(..., max_length=20000)
     requirement_id: int
 
+
 class StartProcessingRequest(BaseModel):
-    requirements_id: int
     resume_id: int
-    callback_url: HttpUrl | None = None
+
 
 class DeleteProcessingRequest(BaseModel):
-    processings_ids: List[int]
+    processing_ids: List[int]
+
 
 class DeleteRequirementsRequest(BaseModel):
-    requirements_ids: List[int]
+    requirement_ids: List[int]
+
 
 class DeleteResumeRequest(BaseModel):
     resume_ids: List[int]
