@@ -52,15 +52,16 @@ docker-compose up -d
 ## API Endpoints
 
 ### Работа с данными
-| Метод | Эндпоинт                 | Описание                                        |
-|-------|--------------------------|-------------------------------------------------|
-| POST  | `/create_requirements/text` | создание требований (текст)                   |
-| POST  | `/create_requirements/file` | создание требований (файл)                    |
-| POST  | `/create_resume/text`      | создание резюме (текст)                        |
-| POST  | `/create_resume/file`      | создание резюме (файл)                         |
-| POST  | `/start_processing`        | запуск обработки резюме                        |
-| POST  | `/delete_processing`       | удаление обработок                             |
-| POST  | `/delete_requirements`     | удаление требований и связанных обработок      |
+| Метод | Эндпоинт                         | Описание                                             |
+|-------|----------------------------------|------------------------------------------------------|
+| POST  | `upload/create_requirement/text` | создание требований (текст)                          |
+| POST  | `upload/create_requirement/file` | создание требований (файл)                           |
+| POST  | `upload/create_resume/text`      | создание резюме (текст)                              |
+| POST  | `upload/create_resume/file`      | создание резюме (файл)                               |
+| POST  | `upload/start_processing`        | запуск обработки резюме                              |
+| POST  | `upload/delete_processing`       | удаление обработки                                   |
+| POST  | `upload/delete_resumes`          | удаление резюме и связанную обработку                |
+| POST  | `upload/delete_requirements`     | удаление требований и связанных резюме с обработками |
 
 ## Конфигурация
 Основные настройки сервиса находятся в:
@@ -72,13 +73,6 @@ docker-compose up -d
 ```bash
 pytest
 ```
-Для запуска тестов через Docker:
-```bash
-docker-compose --env-file .test.env up -d 
-```
-```bash
-docker-compose --env-file .test.env exec app pytest
-```
 
 Тесты покрывают:
 - Unit-тесты основных функций
@@ -87,7 +81,7 @@ docker-compose --env-file .test.env exec app pytest
 - Тесты работы с Redis и PostgreSQL
 
 ## Логирование
-Логи сохраняются в файл `logs/auth_service.log` с ротацией по дням.
+Логи сохраняются в файл `logs/upload_service.log` с ротацией по дням.
 
 ## Данные, получаемые с Kafka
 
@@ -96,46 +90,11 @@ docker-compose --env-file .test.env exec app pytest
   
 - Отправляет по топику `uploading_data`:
   - `new_resume` - создание нового резюме
-  - `new_requirements` - создание новых требований
+  - `new_requirement` - создание новых требований
+  - `new_processing` - начало обработки AI агента
   - `delete_processing` - удаление обработок
+  - `delete_resumes` - удаление резюме
   - `delete_requirements` - удаление требований
-  - `new_processing` - результаты обработки от AI
-
-- Отправляет по топику `AI_handler`:
-  - `new_request` - запрос на обработку к AI
-
-## Хранение данных в Redis
-
-### 1. Данные пользователя
-**Ключ:** `user:{user_id}`  
-**Значение:**
-```json
-{
-  "user_id": int
-}
-```  
-**TTL:** `ACCESS_TOKEN_EXPIRE_MINUTES * 60` (время жизни токена в секундах)
-
-### 2. Данные требований
-**Ключ:** `requirements:{requirements_id}`  
-**Значение:** Текст требований (строка)  
-**TTL:** `STORAGE_TIME_REQUIREMENTS` (3 дня)
-
-### 3. Данные резюме
-**Ключ:** `resume:{resume_id}`  
-**Значение:** Текст резюме (строка)  
-**TTL:** `STORAGE_TIME_RESUME` (1 час)
-
-### 4. Данные для ограничения запросов
-**Ключ:**  
-- `start_processing:{user_id}` - счетчик запросов  
-- `start_processing_bloc:{user_id}` - блокировка при превышении лимита  
-**Значение:**  
-- Для счетчика: количество запросов (int)  
-- Для блокировки: любое значение (используется факт наличия ключа)  
-**TTL:**  
-- Для счетчика: 60 секунд  
-- Для блокировки: `START_PROCESSING_BLOCK_TIME` (30 секунд)
 
 
 ### Общий readme: https://github.com/IvanShankin/API_handler_resume_general_readme

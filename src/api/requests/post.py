@@ -13,7 +13,7 @@ from src.service.resumes import get_resume_service, ResumeService
 router = APIRouter(prefix="/upload")
 
 
-@router.post('/create_requirements/text', response_model=RequirementsOut)
+@router.post('/create_requirement/text', response_model=RequirementsOut)
 async def create_requirements_text(
     data: RequirementsRequest,
     current_user: Users = Depends(get_current_user),
@@ -22,7 +22,7 @@ async def create_requirements_text(
     return await requirement_service.create_requirement(current_user.user_id, data.requirements)
 
 
-@router.post('/create_requirements/file', response_model=RequirementsOut)
+@router.post('/create_requirement/file', response_model=RequirementsOut)
 async def create_requirements_file(
     file: UploadFile = File(..., max_size=10_000_000),  # 10MB лимит
     current_user: Users = Depends(get_current_user),

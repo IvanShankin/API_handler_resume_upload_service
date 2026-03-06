@@ -28,7 +28,7 @@ async def delete_processing(
 
 
 @router.delete(
-    "/delete_resume",
+    "/delete_resumes",
     response_model=DeleteResumeResponse,
     description="Удалит резюме и все обработки связанные с ним"
 )

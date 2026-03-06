@@ -11,12 +11,12 @@ class KafkaMessageCacheRepository:
 
     async def get(self, message_id: str) -> str | None:
         return await self.redis_session.get(
-            f"storage:processed_message:{message_id}",
+            f"upload:processed_message:{message_id}",
         )
 
     async def set(self, message_id: str) -> None:
         await self.redis_session.setex(
-            name=f"storage:processed_message:{message_id}",
+            name=f"upload:processed_message:{message_id}",
             time=self.conf.lifespan_redis.kafka_message,
             value="_"
         )
