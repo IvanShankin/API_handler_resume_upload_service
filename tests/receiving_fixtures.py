@@ -182,9 +182,9 @@ async def processing_cache_repo_fix(session_db, producer_service_fix) -> Process
 @pytest_asyncio.fixture
 async def create_processing(create_resume, session_db, processing_cache_repo_fix):
 
-    async def _factory(user_id: Optional[int] = None) -> Processing:
+    async def _factory(user_id: Optional[int] = None, requirement_id: Optional[int] = None) -> Processing:
 
-        resume = await create_resume(user_id)
+        resume = await create_resume(user_id, requirement_id)
 
         new_processing = Processing(
             requirement_id=resume.requirement_id,

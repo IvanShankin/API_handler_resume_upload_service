@@ -1,5 +1,8 @@
 import fakeredis
 import pytest_asyncio
+import warnings
+
+warnings.filterwarnings("ignore", category=DeprecationWarning)
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import delete
@@ -39,8 +42,8 @@ async def clearing_db(session_db: AsyncSession):
     """Очищает базу банных"""
     # удаляем обязательно в таком порядке
     await session_db.execute(delete(Processing))
-    await session_db.execute(delete(Requirements))
     await session_db.execute(delete(Resumes))
+    await session_db.execute(delete(Requirements))
     await session_db.execute(delete(Users))
     await session_db.commit()
 

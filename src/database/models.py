@@ -21,7 +21,7 @@ class Resumes(Base):
 
     user = relationship("Users", back_populates="resume")
     requirement = relationship("Requirements", back_populates="resume")
-    processing = relationship("Processing", back_populates="resume")
+    processing = relationship("Processing", uselist=False, back_populates="resume")
 
 
 class Requirements(Base):

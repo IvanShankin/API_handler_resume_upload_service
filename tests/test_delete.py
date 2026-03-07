@@ -1,135 +1,146 @@
 import json
-import os
+from typing import List
 
-from dotenv import load_dotenv
-from confluent_kafka import KafkaError
-from httpx import AsyncClient, ASGITransport
-from sqlalchemy import select
+from src.database.models import Processing
+from src.schemas.kafka_data import DeleteProcessing, DeleteResumes, DeleteRequirements
+from src.schemas.request import DeleteProcessingRequest, DeleteResumeRequest, DeleteRequirementsRequest
+from src.schemas.response import DeleteResumeResponse, DeleteRequirementsResponse
 
-from src.database.models import Requirements, Processing
-from src.main import app
-from src.config import KEY_DELETE_PROCESSING, KEY_DELETE_REQUIREMENTS
-from tests.conftest import consumer
 
-load_dotenv()  # Загружает переменные из .env
-KAFKA_BOOTSTRAP_SERVERS= os.getenv('KAFKA_BOOTSTRAP_SERVERS')
-KAFKA_TOPIC_CONSUMER= os.getenv('KAFKA_TOPIC_CONSUMER')
-KAFKA_TOPIC_PRODUCER_FOR_UPLOADING_DATA= os.getenv('KAFKA_TOPIC_PRODUCER_FOR_UPLOADING_DATA')
-KAFKA_TOPIC_PRODUCER_FOR_AI_HANDLER= os.getenv('KAFKA_TOPIC_PRODUCER_FOR_AI_HANDLER')
+async def test_delete_processing(
+    client_with_db, session_db, processing_service_fix, replace_producer, create_user, create_processing
+):
+    user, accesses_token = await create_user()
+    processing = await create_processing(user.user_id)
 
-async def test_delete_processing(db_session, create_requirements_and_resume, clearing_kafka):
-    consumer.subscribe([KAFKA_TOPIC_PRODUCER_FOR_UPLOADING_DATA])
-
-    new_processing = Processing(
-        user_id=create_requirements_and_resume['user_id'],
-        requirements_id=create_requirements_and_resume['requirements_id'],
-        resume_id=create_requirements_and_resume['resume_id']
+    response = await client_with_db.request(
+        "DELETE",
+        "/upload/delete_processing",
+        content=json.dumps(
+            DeleteProcessingRequest(processing_ids=[processing.processing_id]).model_dump()
+        ).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {accesses_token}",
+            "Content-Type": "application/json"
+        }
     )
-    db_session.add(new_processing)
-    await db_session.commit()
-    await db_session.refresh(new_processing)
 
-    async with AsyncClient(
-            transport=ASGITransport(app),
-            base_url="http://test",
-    ) as ac:
-        response = await ac.request(
-            "DELETE",
-            "/delete_processing",
-            json={"processings_ids": [new_processing.processing_id]},
-            headers={"Authorization": f"Bearer {create_requirements_and_resume['access_token']}"}
-        )
-        assert response.status_code == 200
-        data_response = response.json()
-        assert data_response['is_deleted'] == True
+    assert response.status_code == 200, f"json: {response.json()}"
 
-        result_db = await db_session.execute(select(Processing).where(Processing.processing_id == new_processing.processing_id))
+    processing_out = DeleteProcessingRequest(**response.json())
+    assert processing_out.processing_ids[0] == processing.processing_id
 
-        assert not result_db.scalar_one_or_none() # в БД не должно быть записи
+    assert replace_producer.all_message
+    data_kafka = DeleteProcessing.model_validate(replace_producer.all_message[0].value)
+    assert data_kafka.processing_ids[0] == processing.processing_id
 
-        # Данные с Kafka
-        data_kafka = None
-        for i in range(40):
-            try:
-                msg = consumer.poll(timeout=1.0)
-                if msg is None:
-                    if i == 39:
-                        raise Exception("Не удалось получить сообщение от Kafka!")
-                    continue
-                if msg.key().decode('utf-8') == KEY_DELETE_PROCESSING:
-                    data_kafka = json.loads(msg.value().decode('utf-8'))
-                else:
-                    raise Exception(f"Ожидался ключ {KEY_DELETE_PROCESSING}, получен {msg.key().decode('utf-8')}")
-                break
-            except KafkaError as e:
-                raise Exception(f"Ошибка Kafka: {e}")
-
-        assert new_processing.processing_id == data_kafka['processings_ids'][0] # через kafka передаётся массив с удалёнными id
+    assert not await processing_service_fix.processing_repo.get([processing.processing_id])
 
 
-async def test_delete_requirements(db_session, redis_session, create_requirements_and_resume, clearing_kafka):
-    consumer.subscribe([KAFKA_TOPIC_PRODUCER_FOR_UPLOADING_DATA])
+async def test_delete_resumes(
+    client_with_db,
+    session_db,
+    processing_service_fix,
+    resume_service_fix,
+    replace_producer,
+    create_user,
+    create_processing
+):
+    user, accesses_token = await create_user()
+    processing = await create_processing(user.user_id)
 
-    origin_list_processing = []
-    for i in range(5):
-        new_processing = Processing(
-            user_id=create_requirements_and_resume['user_id'],
-            requirements_id=create_requirements_and_resume['requirements_id'],
-            resume_id=create_requirements_and_resume['resume_id']
-        )
-        db_session.add(new_processing)
-        await db_session.commit()
-        await db_session.refresh(new_processing)
+    response = await client_with_db.request(
+        "DELETE",
+        "/upload/delete_resumes",
+        content=json.dumps(
+            DeleteResumeRequest(resume_ids=[processing.resume_id]).model_dump()
+        ).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {accesses_token}",
+            "Content-Type": "application/json"
+        }
+    )
 
-        origin_list_processing.append(new_processing.processing_id)
+    assert response.status_code == 200, f"json: {response.json()}"
 
-    # кэшируем данные (не важно какое значение будет)
-    await redis_session.set(f'requirements:{create_requirements_and_resume['requirements_id']}', '_')
+    resume_out = DeleteResumeResponse(**response.json())
+    assert resume_out.resume_ids[0] == processing.resume_id
 
-    async with AsyncClient(
-            transport=ASGITransport(app),
-            base_url="http://test",
-    ) as ac:
-        response = await ac.request(
-            "DELETE",
-            "/delete_requirements",
-            json={"requirements_ids": [create_requirements_and_resume['requirements_id']]},
-            headers={"Authorization": f"Bearer {create_requirements_and_resume['access_token']}"}
-        )
-        assert response.status_code == 200
-        data_response = response.json()
-        assert data_response['is_deleted'] == True
+    # DB
+    assert not await processing_service_fix.processing_repo.get([processing.processing_id])
+    assert not await resume_service_fix.resume_repo.get([processing.resume_id])
 
-        # проверка связанных обработок с данным требованием
-        for processing_id in origin_list_processing:
-            result_db = await db_session.execute(select(Processing).where(Processing.processing_id == processing_id))
-            assert not result_db.scalar_one_or_none()
+    # Kafka
+    assert replace_producer.all_message
+    assert len(replace_producer.all_message) == 1 # должно быть только одно событие
 
-        # проверка удалённого requirements
-        result_db = await db_session.execute(select(Processing).where(Requirements.requirements_id == create_requirements_and_resume['requirements_id']))
-        assert not result_db.scalar_one_or_none()
+    data_kafka = DeleteResumes.model_validate(replace_producer.all_message[0].value)
+    assert data_kafka.resume_ids[0] == processing.resume_id
+    assert data_kafka.processing_ids[0] == processing.processing_id
+    assert data_kafka.requirement_ids[0] == processing.requirement_id
 
-        # Данные с Kafka
-        data_kafka = None
-        for i in range(40):
-            try:
-                msg = consumer.poll(timeout=1.0)
-                if msg is None:
-                    if i == 39:
-                        raise Exception("Не удалось получить сообщение от Kafka!")
-                    continue
-                if msg.key().decode('utf-8') == KEY_DELETE_REQUIREMENTS:
-                    data_kafka = json.loads(msg.value().decode('utf-8'))
-                else:
-                    raise Exception(f"Ожидался ключ {KEY_DELETE_REQUIREMENTS}, получен {msg.key().decode('utf-8')}")
-                break
-            except KafkaError as e:
-                raise Exception(f"Ошибка Kafka: {e}")
 
-        for processing_id in origin_list_processing:
-            assert processing_id in data_kafka['processings_ids'], f'ID "{processing_id}" нет в вернувшихся данных'
+async def test_delete_requirement(
+    client_with_db,
+    session_db,
+    requirement_service_fix,
+    processing_service_fix,
+    resume_service_fix,
+    replace_producer,
+    create_user,
+    create_processing,
+    create_requirement,
+):
+    user, accesses_token = await create_user()
 
-        assert create_requirements_and_resume['requirements_id'] in data_kafka['requirements_ids']
+    processing_list: List[Processing] = []
+    for i in range(10):
+        processing = await create_processing(user.user_id)
+        processing_list.append(processing)
 
-        redis_data = await redis_session.get(f'requirements:{create_requirements_and_resume['requirements_id']}')
-        assert not redis_data
+    main_requirement = await create_requirement(user.user_id)
+    for i in range(10):
+        processing = await create_processing(user_id=user.user_id, requirement_id=main_requirement.requirement_id)
+        processing_list.append(processing)
+
+    requirement_ids = []
+    resume_ids = []
+    processing_ids = []
+    for pro in processing_list:
+        requirement_ids.append(pro.requirement_id)
+        resume_ids.append(pro.resume_id)
+        processing_ids.append(pro.processing_id)
+
+
+    response = await client_with_db.request(
+        "DELETE",
+        "/upload/delete_requirements",
+        content=json.dumps(
+            DeleteRequirementsRequest(requirement_ids=requirement_ids).model_dump()
+        ).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {accesses_token}",
+            "Content-Type": "application/json"
+        }
+    )
+
+    assert response.status_code == 200, f"json: {response.json()}"
+
+    requirement_out = DeleteRequirementsResponse(**response.json())
+    for req_id in requirement_ids: assert req_id in requirement_out.requirement_ids
+
+    # DB
+    assert not await processing_service_fix.processing_repo.get(processing_ids)
+    assert not await resume_service_fix.resume_repo.get(resume_ids)
+    assert not await requirement_service_fix.requirement_repo.get(requirement_ids)
+
+    # Kafka
+    assert replace_producer.all_message
+    assert len(replace_producer.all_message) == 1 # должно быть только одно событие
+
+    data_kafka = DeleteRequirements.model_validate(replace_producer.all_message[0].value)
+    for proc_id in processing_ids: assert proc_id in data_kafka.processing_ids
+    for res_id in resume_ids: assert res_id in data_kafka.resume_ids
+    for req_id in requirement_ids: assert req_id in data_kafka.requirement_ids
+    assert data_kafka.user_id == user.user_id
+

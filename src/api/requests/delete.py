@@ -21,7 +21,7 @@ async def delete_processing(
     current_user: Users = Depends(get_current_user),
     processing_service: ProcessingService = Depends(get_processing_service)
 ):
-    return processing_service.delete_processing(
+    return await processing_service.delete_processing(
         processing_ids=data.processing_ids,
         user_id=current_user.user_id,
     )
@@ -37,7 +37,7 @@ async def delete_resume(
     current_user: Users = Depends(get_current_user),
     resume_service: ResumeService = Depends(get_resume_service)
 ):
-    return resume_service.delete_resume(
+    return await resume_service.delete_resume(
         resume_ids=data.resume_ids,
         user_id=current_user.user_id,
     )
@@ -53,7 +53,7 @@ async def delete_requirements(
     current_user: Users = Depends(get_current_user),
     requirement_service: RequirementService = Depends(get_requirement_service)
 ):
-    return requirement_service.delete_requirement(
+    return await requirement_service.delete_requirement(
         requirement_ids=data.requirement_ids,
         user_id=current_user.user_id,
     )

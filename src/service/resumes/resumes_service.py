@@ -141,11 +141,14 @@ class ResumeService:
         for res in resumes:
             self._check_rights(res.user_id, user_id)
 
-            requirement_ids.append(res.processing_id)
-            processing_ids.append(res.processing.processing_id)
+            requirement_ids.append(res.requirement_id)
             resume_ids.append(res.resume_id)
+            if res.processing:
+                processing_ids.append(res.processing.processing_id)
 
-        await self.processing_service.delete_processing(processing_ids, user_id, send_event=False)
+        if processing_ids:
+            await self.processing_service.delete_processing(processing_ids, user_id, send_event=False)
+
         await self.resume_repo.delete_resume(resume_ids=resume_ids)
         await self.session_db.commit()
 
