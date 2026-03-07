@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Form
 from fastapi import UploadFile, File
 
 from src.api.depends.dependency_provider import get_current_user
@@ -19,7 +19,7 @@ async def create_requirements_text(
     current_user: Users = Depends(get_current_user),
     requirement_service: RequirementService = Depends(get_requirement_service),
 ):
-    return await requirement_service.create_requirement(current_user.user_id, data.requirements)
+    return await requirement_service.create_requirement(current_user.user_id, data.requirement)
 
 
 @router.post('/create_requirement/file', response_model=RequirementsOut)
@@ -46,7 +46,7 @@ async def create_resume_text(
 
 @router.post('/create_resume/file', response_model=ResumeOut)
 async def create_resume_file(
-    requirement_id: int,
+    requirement_id: int = Form(...),
     file: UploadFile = File(..., max_size=10_000_000),  # 10MB лимит
     current_user: Users = Depends(get_current_user),
     resume_service: ResumeService = Depends(get_resume_service)

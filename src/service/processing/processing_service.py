@@ -3,14 +3,13 @@ from typing import List, Optional
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.database.models import Processing
 from src.exeptions.service_exc import InsertionErrorService, NoRightsService, ResourceNotFound, TooManyRunningProcesses, \
     ProcessingBlocked
 from src.repository.database import ResumeRepository
 from src.repository.database.processing import ProcessingRepository
 from src.repository.redis.processing_cache import ProcessingCacheRepository
-from src.schemas.kafka_data import NewRequirement, NewProcessing, DeleteProcessing
-from src.schemas.response import StartProcessingOut, IsDeleteOut, DeleteProcessingResponse
+from src.schemas.kafka_data import NewProcessing, DeleteProcessing
+from src.schemas.response import StartProcessingOut, DeleteProcessingResponse
 from src.service.config.schemas import Config
 from src.service.kafka import KafkaProducerService
 
@@ -89,7 +88,7 @@ class ProcessingService:
 
         await self.processing_cache_repo.inc_running_processing(user_id)
 
-        return StartProcessingOut(status='Processing started')
+        return StartProcessingOut(status='Processing started', processing_id=processing.processing_id)
 
     async def delete_processing(
         self,

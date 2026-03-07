@@ -53,7 +53,11 @@ class ResumeService:
         :except ResourceNotFound: Если требования не найдены
         :except InsertionErrorService: Из-за невозможности вставить данные
         :except NoRightsService: Если у указанного требования пользователь не является владельцем
+        :except TooManyCharacters: Если слишком много символов у резюме
         """
+
+        if len(resume) > self.conf.max_char_resume:
+            raise TooManyCharacters(self.conf.max_char_resume)
 
         requirements = await self.requirement_repo.get(requirement_ids=[requirement_id])
         if not requirements:
@@ -92,7 +96,7 @@ class ResumeService:
     ) -> Resumes:
         """
         :except InvalidFileFormat: Если недопустимый формат файла
-        :except TooManyCharacters: Если слишком много символов
+        :except TooManyCharacters: Если слишком много символов у резюме
         :except EmptyFileException: Если файл пустой
         :except ResourceNotFound: Если требования не найдены
         :except InsertionErrorService: Из-за невозможности вставить данные
@@ -106,8 +110,6 @@ class ResumeService:
             raise InvalidFileFormat(self.conf.allow_extensions)
 
         resume = await extract_text_from_file(file, file_ext)
-        if len(resume) > self.conf.max_char_resume:
-            raise TooManyCharacters(self.conf.max_char_resume)
 
         if len(resume) == 0:
             raise EmptyFileException(file.filename)

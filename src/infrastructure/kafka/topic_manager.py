@@ -9,7 +9,7 @@ async def create_topic(
     num_partitions: int = 1,
     replication_factor: int = 1
 ):
-    logger = get_logger(__name__)
+    logger = get_logger()
 
     try:
         admin = await get_admin_client()
@@ -36,4 +36,4 @@ async def check_exists_topic(topic_name: str):
     if topic_name not in metadata:
         await create_topic(topic_name)
 
-    get_logger(__name__).info(f"Topic already exists: {topic_name}")
+    get_logger().info(f"Topic already exists: {topic_name}")

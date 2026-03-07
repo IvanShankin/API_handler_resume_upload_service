@@ -1,6 +1,8 @@
 acres==0.5.0
 aiofiles==24.1.0
+aiokafka==0.13.0
 aioredis==2.0.1
+annotated-doc==0.0.4
 annotated-types==0.7.0
 anyio==4.9.0
 argcomplete==1.10.0
@@ -28,7 +30,8 @@ ecdsa==0.19.1
 email_validator==2.2.0
 etelemetry==0.3.1
 extract-msg==0.23.1
-fastapi==0.116.1
+fakeredis==2.34.1
+fastapi==0.135.1
 filelock==3.18.0
 fitz==0.0.1.dev2
 frontend==0.0.3
@@ -48,6 +51,7 @@ nibabel==5.3.2
 nipype==1.10.0
 numpy==2.3.2
 olefile==0.46
+orjson==3.11.7
 packaging==25.0
 pandas==2.3.1
 passlib==1.7.4
@@ -97,7 +101,7 @@ SQLAlchemy==2.0.41
 starlette==0.47.1
 tornado==6.5.1
 traits==7.0.2
-typing-inspection==0.4.1
+typing-inspection==0.4.2
 typing_extensions==4.14.1
 tzdata==2025.2
 tzlocal==1.5.1

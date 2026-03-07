@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 
 
 class RequirementsRequest(BaseModel):
-    requirements: str = Field(..., max_length=10000)
+    requirement: str = Field(..., max_length=10000)
 
 
 class ResumeRequest(BaseModel):

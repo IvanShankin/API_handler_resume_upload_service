@@ -28,7 +28,7 @@ class Requirements(Base):
     __tablename__ = "requirements"
     requirement_id = Column(Integer, primary_key=True, autoincrement=True)
     user_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)
-    requirements = Column(String(10000), nullable=False)
+    requirement = Column(String(10000), nullable=False)
 
     user = relationship("Users", back_populates="requirements")
     resume = relationship("Resumes", back_populates="requirement")

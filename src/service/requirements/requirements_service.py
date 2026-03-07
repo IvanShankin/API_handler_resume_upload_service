@@ -6,7 +6,7 @@ from fastapi import UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.database.models import Requirements
-from src.exeptions.service_exc import IDAlreadyExists, NoRightsService, ResourceNotFound, InvalidFileFormat, \
+from src.exeptions.service_exc import NoRightsService, ResourceNotFound, InvalidFileFormat, \
     TooManyCharacters, EmptyFileException, InsertionErrorService
 from src.repository.database.requirement import RequirementRepository
 from src.schemas.kafka_data import NewRequirement, DeleteRequirements
@@ -44,18 +44,22 @@ class RequirementService:
     async def create_requirement(
         self,
         user_id: int,
-        requirements: str
+        requirement: str
     ) -> Requirements:
         """
         :except InsertionErrorService: Из-за Ошибки вставки
+        :except TooManyCharacters: Если слишком много символов
         """
+        if len(requirement) > self.conf.max_char_requirements:
+            raise TooManyCharacters(self.conf.max_char_resume)
+
         try:
             tx_ctx = self.session_db.begin_nested() if self.session_db.in_transaction() else self.session_db.begin()
 
             async with tx_ctx:
-                requirement = await self.requirement_repo.add(
+                requirement_result = await self.requirement_repo.add(
                     user_id=user_id,
-                    requirements=requirements,
+                    requirements=requirement,
                 )
 
                 # flush чтобы поймать IntegrityError здесь
@@ -65,10 +69,10 @@ class RequirementService:
             raise InsertionErrorService() from e
 
         await self.producer_service.send_new_requirement(
-            data=NewRequirement.model_validate(requirement)
+            data=NewRequirement.model_validate(requirement_result)
         )
 
-        return requirement
+        return requirement_result
 
     async def create_requirement_through_file(
         self,
@@ -88,16 +92,14 @@ class RequirementService:
         if file_ext not in self.conf.allow_extensions:
             raise InvalidFileFormat(self.conf.allow_extensions)
 
-        requirements = await extract_text_from_file(file, file_ext)
-        if len(requirements) > self.conf.max_char_resume:
-            raise TooManyCharacters(self.conf.max_char_resume)
+        requirement = await extract_text_from_file(file, file_ext)
 
-        if len(requirements) == 0:
+        if len(requirement) == 0:
             raise EmptyFileException(file.filename)
 
         return await self.create_requirement(
             user_id=user_id,
-            requirements=requirements,
+            requirement=requirement,
         )
 
     async def delete_requirement(

@@ -12,7 +12,7 @@ async def init_producer() -> ProducerKafka:
     return await set_producer(
         ProducerKafka(
             config=get_config(),
-            logger=get_logger(__name__)
+            logger=get_logger()
         )
     )
 

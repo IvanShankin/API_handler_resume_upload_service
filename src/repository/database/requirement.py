@@ -21,7 +21,7 @@ class RequirementRepository:
     ) -> Requirements:
         new_requirement = Requirements(
             user_id=user_id,
-            requirements=requirements,
+            requirement=requirements,
         )
 
         self.session_db.add(new_requirement)

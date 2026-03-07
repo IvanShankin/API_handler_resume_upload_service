@@ -20,6 +20,7 @@ class ResumeOut(BaseModel):
 
 
 class StartProcessingOut(BaseModel):
+    processing_id: int
     status: str
 
     model_config = ConfigDict(from_attributes=True)
