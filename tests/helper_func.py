@@ -3,7 +3,7 @@ import platform
 
 from datetime import datetime, UTC, timedelta
 from pathlib import Path
-from typing import Type, Optional, List
+from typing import Type, Optional, List, Any
 from dateutil.parser import parse
 from jose import jwt
 from orjson import orjson
@@ -25,7 +25,7 @@ class FakeAdminClient:
 
     async def list_topics(self):
         conf = get_config()
-        return [conf.env.topic_uploading_data]
+        return [conf.kafka_topics.all_topics]
 
 
 class KafkaTestProducer(ProducerKafka):
@@ -42,8 +42,8 @@ class KafkaTestProducer(ProducerKafka):
     async def send_message(
         self,
         topic: str,
-        key: str,
-        value: dict | str | bytes
+        value: dict | str | bytes,
+        key: Any = None,
     ):
         """Сохранит все """
         self.all_message.append(

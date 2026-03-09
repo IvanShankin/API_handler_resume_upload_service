@@ -20,43 +20,37 @@ class KafkaProducerService:
 
     async def send_new_processing(self, data: NewProcessing) -> None:
         await self.producer.send_message(
-            topic=self.conf.env.topic_uploading_data,
-            key=self.conf.kafka_keys.new_processing,
+            topic=self.conf.kafka_topics.processing_created,
             value=data.model_dump()
         )
 
     async def send_new_resume(self, data: NewResume) -> None:
         await self.producer.send_message(
-            topic=self.conf.env.topic_uploading_data,
-            key=self.conf.kafka_keys.new_resume,
+            topic=self.conf.kafka_topics.resume_created,
             value=data.model_dump()
         )
 
     async def send_new_requirement(self, data: NewRequirement) -> None:
         await self.producer.send_message(
-            topic=self.conf.env.topic_uploading_data,
-            key=self.conf.kafka_keys.new_requirements,
+            topic=self.conf.kafka_topics.requirements_created,
             value=data.model_dump()
         )
 
     async def send_delete_processing(self, data: DeleteProcessing) -> None:
         await self.producer.send_message(
-            topic=self.conf.env.topic_uploading_data,
-            key=self.conf.kafka_keys.delete_processing,
+            topic=self.conf.kafka_topics.processing_deleted,
             value=data.model_dump()
         )
 
     async def send_delete_resumes(self, data: DeleteResumes) -> None:
         await self.producer.send_message(
-            topic=self.conf.env.topic_uploading_data,
-            key=self.conf.kafka_keys.delete_resumes,
+            topic=self.conf.kafka_topics.resumes_deleted,
             value=data.model_dump()
         )
 
     async def send_delete_requirements(self, data: DeleteRequirements) -> None:
         await self.producer.send_message(
-            topic=self.conf.env.topic_uploading_data,
-            key=self.conf.kafka_keys.delete_requirements,
+            topic=self.conf.kafka_topics.requirements_deleted,
             value=data.model_dump()
         )
 

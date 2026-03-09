@@ -35,11 +35,11 @@ class ConsumerRunner:
         await self._task
 
 
-async def run_consumer_by_uploading_topic() -> ConsumerRunner:
+async def run_consumer() -> ConsumerRunner:
     conf = get_config()
 
     consumer = ConsumerKafka(
-        topic=conf.env.topic_uploading_data,
+        topics=[conf.kafka_topics.user_created],
         handler_msg_cls=get_kafka_event_handler_service(),
         logger=get_logger(),
         config=conf

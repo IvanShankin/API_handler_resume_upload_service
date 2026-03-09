@@ -23,22 +23,22 @@ class KafkaEventHandlerService:
         self.logger = logger
         self.conf = config
 
+        # Обработчики для каждого топика
+        self.handlers = {
+            self.conf.kafka_topics.user_created: self._new_user,
+        }
+
     def _get_message_uid(self, msg) -> str:
         return f"{msg.topic}:{msg.partition}:{msg.offset}"
 
-    async def _handler_by_key(self, data: dict, key: str, message_id: str):
-
-        if key == self.conf.kafka_keys.new_user:
-            new_user_data = NewUser(**data)
-            try:
-                await self.user_service.create_user(user_id=new_user_data.user_id)
-            except IDAlreadyExists:
-                self.logger.warning(
-                    f"Пользователь с данным ID = {new_user_data.user_id} уже имеется и не будет добавлен"
-                )
-
-        # записываем что сообщение обработано
-        await self.kafka_message_cache.set(message_id)
+    async def _new_user(self, data: dict):
+        new_user_data = NewUser(**data)
+        try:
+            await self.user_service.create_user(user_id=new_user_data.user_id)
+        except IDAlreadyExists:
+            self.logger.warning(
+                f"Пользователь с данным ID = {new_user_data.user_id} уже имеется и не будет добавлен"
+            )
 
     async def handler_messages(self, msg):
         """
@@ -57,7 +57,14 @@ class KafkaEventHandlerService:
         )
 
         try:
-            await self._handler_by_key(data, key, message_id)
+            handler = self.handlers.get(msg.topic)
+            if handler:
+                await handler(data)
+            else:
+                self.logger.warning(f"Не нашли топик из config для сообщения. Топик: {msg.topic}")
+
+            # записываем что сообщение обработано
+            await self.kafka_message_cache.set(message_id)
         except Exception:
             self.logger.exception(
                 f"Обработка сообщения из kafka завершилась с ошибкой. Данные о сообщении: \n"

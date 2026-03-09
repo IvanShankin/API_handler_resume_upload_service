@@ -11,8 +11,8 @@
 
 ## Основные функции
 - Хранение и управление данными:
-  - Пользователи (`User`)
-  - Резюме (`Resume`)
+  - Пользователи (`Users`)
+  - Резюме (`Resumes`)
   - Требования (`Requirements`)
   - Результаты обработки (`Processing`)
 - Кеширование данных в Redis
@@ -82,19 +82,6 @@ pytest
 
 ## Логирование
 Логи сохраняются в файл `logs/upload_service.log` с ротацией по дням.
-
-## Данные, получаемые с Kafka
-
-- Читает по топику `uploading_data`
-  - `new_user` - создание нового пользователя
-  
-- Отправляет по топику `uploading_data`:
-  - `new_resume` - создание нового резюме
-  - `new_requirement` - создание новых требований
-  - `new_processing` - начало обработки AI агента
-  - `delete_processing` - удаление обработок
-  - `delete_resumes` - удаление резюме
-  - `delete_requirements` - удаление требований
 
 
 ### Общий readme: https://github.com/IvanShankin/API_handler_resume_general_readme
