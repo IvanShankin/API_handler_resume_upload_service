@@ -2,6 +2,7 @@ from typing import List
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload, joinedload
 
 from src.database.models import Processing
 from src.service.config.schemas import Config
@@ -30,9 +31,14 @@ class ProcessingRepository:
         return new_processing
 
     async def get(self, processing_ids: List[int]) -> List[Processing]:
+        """Вернёт с подгруженными `resume` и `requirement`"""
         result_db = await self.session_db.execute(
             select(Processing)
             .where(Processing.processing_id.in_(processing_ids))
+            .options(
+                joinedload(Processing.resume),
+                joinedload(Processing.requirement)
+            )
         )
         return result_db.scalars().all()
 

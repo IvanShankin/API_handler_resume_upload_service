@@ -37,6 +37,8 @@ class NewProcessing(BaseModel):
     resume_id: int
     requirement_id: int
     user_id: int
+    resume: str
+    requirement: str
 
     model_config = ConfigDict(from_attributes=True)
 

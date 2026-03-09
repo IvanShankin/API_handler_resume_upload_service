@@ -32,7 +32,7 @@ class Requirements(Base):
 
     user = relationship("Users", back_populates="requirements")
     resume = relationship("Resumes", back_populates="requirement")
-    processing = relationship("Processing", back_populates="requirements")
+    processing = relationship("Processing", back_populates="requirement")
 
 
 class Processing(Base):
@@ -42,5 +42,5 @@ class Processing(Base):
     resume_id = Column(Integer, ForeignKey("resumes.resume_id"), nullable=False)
     user_id = Column(Integer, nullable=False)
 
-    requirements = relationship("Requirements", back_populates="processing")
+    requirement = relationship("Requirements", back_populates="processing")
     resume = relationship("Resumes", back_populates="processing")

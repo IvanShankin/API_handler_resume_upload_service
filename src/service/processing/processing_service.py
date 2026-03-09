@@ -70,7 +70,7 @@ class ProcessingService:
             tx_ctx = self.session_db.begin_nested() if self.session_db.in_transaction() else self.session_db.begin()
 
             async with tx_ctx:
-                processing = await self.processing_repo.add(
+                new_processing = await self.processing_repo.add(
                     resume_id=resume_id,
                     requirement_id=resume.requirement_id,
                     user_id=user_id,
@@ -82,8 +82,18 @@ class ProcessingService:
         except IntegrityError as e:
             raise InsertionErrorService() from e
 
+        processing_all = await self.processing_repo.get([new_processing.processing_id])
+        processing = processing_all[0]
+
         await self.producer_service.send_new_processing(
-            data=NewProcessing.model_validate(processing)
+            data=NewProcessing(
+                processing_id=processing.processing_id,
+                resume_id=processing.resume_id,
+                requirement_id=processing.requirement_id,
+                user_id=processing.user_id,
+                resume=processing.resume.resume,
+                requirement=processing.requirement.requirement,
+            )
         )
 
         await self.processing_cache_repo.inc_running_processing(user_id)
