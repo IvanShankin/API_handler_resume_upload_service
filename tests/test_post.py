@@ -35,7 +35,7 @@ class TestCreateRequirements:
         requirements_content = 'это требования к резюме'
 
         response = await client_with_db.post(
-            "/upload/create_requirement/text",
+            "/create_requirement/text",
             json={'requirement': requirements_content},
             headers={"Authorization": f"Bearer {accesses_token}"}
         )
@@ -67,7 +67,7 @@ class TestCreateRequirements:
 
         with open(test_file_path, "rb") as f:
             response = await client_with_db.post(
-                "/upload/create_requirement/file",
+                "/create_requirement/file",
                 files={"file": (test_file_path, f, "text/plain")},
                 headers={"Authorization": f"Bearer {accesses_token}"}
             )
@@ -98,7 +98,7 @@ class TestCreateRequirements:
         set_config(conf)
 
         response = await client_with_db.post(
-            "/upload/create_requirement/text",
+            "/create_requirement/text",
             json={'requirement': requirements_content},
             headers={"Authorization": f"Bearer {accesses_token}"}
         )
@@ -108,7 +108,7 @@ class TestCreateRequirements:
         test_file_path = create_file(tmp_path, ".txt", requirements_content)
         with open(test_file_path, "rb") as f:
             response = await client_with_db.post(
-                "/upload/create_requirement/file",
+                "/create_requirement/file",
                 files={"file": (test_file_path, f, "text/plain")},
                 headers={"Authorization": f"Bearer {accesses_token}"}
             )
@@ -144,7 +144,7 @@ class TestCreateResume:
         resume_content = 'это резюме'
 
         response = await client_with_db.post(
-            "/upload/create_resume/text",
+            "/create_resume/text",
             json=ResumeRequest(
                 resume=resume_content,
                 requirement_id=requirement.requirement_id
@@ -187,7 +187,7 @@ class TestCreateResume:
 
         with open(test_file_path, "rb") as f:
             response = await client_with_db.post(
-                "/upload/create_resume/file",
+                "/create_resume/file",
                 data={"requirement_id": requirement.requirement_id},
                 files={"file": (test_file_path, f, "text/plain")},
                 headers={"Authorization": f"Bearer {accesses_token}"}
@@ -225,7 +225,7 @@ class TestCreateResume:
         set_config(conf)
 
         response = await client_with_db.post(
-            "/upload/create_resume/text",
+            "/create_resume/text",
             json=ResumeRequest(
                 resume=resume_content,
                 requirement_id=requirement.requirement_id
@@ -238,7 +238,7 @@ class TestCreateResume:
         test_file_path = create_file(tmp_path, ".pdf", resume_content)
         with open(test_file_path, "rb") as f:
             response = await client_with_db.post(
-                "/upload/create_resume/file",
+                "/create_resume/file",
                 data={"requirement_id": requirement.requirement_id},
                 files={"file": (test_file_path, f, "text/plain")},
                 headers={"Authorization": f"Bearer {accesses_token}"}
@@ -257,7 +257,7 @@ class TestStartProcessing:
         resume = await create_resume(user_id=user.user_id)
 
         response = await client_with_db.post(
-            "/upload/start_processing",
+            "/start_processing",
             json=StartProcessingRequest(
                 resume_id=resume.resume_id,
             ).model_dump(),
@@ -298,7 +298,7 @@ class TestStartProcessing:
             await create_processing(user.user_id)
 
         response = await client_with_db.post(
-            "/upload/start_processing",
+            "/start_processing",
             json=StartProcessingRequest(
                 resume_id=resume.resume_id,
             ).model_dump(),

@@ -51,7 +51,7 @@ class RequirementService:
         :except TooManyCharacters: Если слишком много символов
         """
         if len(requirement) > self.conf.max_char_requirements:
-            raise TooManyCharacters(self.conf.max_char_resume)
+            raise TooManyCharacters(self.conf.max_char_requirements)
 
         try:
             tx_ctx = self.session_db.begin_nested() if self.session_db.in_transaction() else self.session_db.begin()
@@ -64,6 +64,8 @@ class RequirementService:
 
                 # flush чтобы поймать IntegrityError здесь
                 await self.session_db.flush()
+
+            await self.session_db.commit()
 
         except IntegrityError as e:
             raise InsertionErrorService() from e
@@ -121,18 +123,21 @@ class RequirementService:
 
             requirement_ids.append(req.requirement_id)
 
+        processing_ids = []
         resume_ids = await self.resume_service.resume_repo.get_resume_ids_by_requirements(
             requirement_ids=requirement_ids
         )
+        if resume_ids:
+            result_delete_resume = await self.resume_service.delete_resume(resume_ids, user_id, send_event=False)
+            processing_ids = result_delete_resume.processing_ids
 
-        result_delete_resume = await self.resume_service.delete_resume(resume_ids, user_id, send_event=False)
         await self.requirement_repo.delete(requirement_ids=requirement_ids)
         await self.session_db.commit()
 
         await self.producer_service.send_delete_requirements(
             data=DeleteRequirements(
                 resume_ids=resume_ids,
-                processing_ids=result_delete_resume.processing_ids,
+                processing_ids=processing_ids,
                 requirement_ids=requirement_ids,
                 user_id=user_id
             )
@@ -140,6 +145,6 @@ class RequirementService:
 
         return DeleteRequirementsResponse(
             resume_ids=resume_ids,
-            processing_ids=result_delete_resume.processing_ids,
+            processing_ids=processing_ids,
             requirement_ids=requirement_ids
         )

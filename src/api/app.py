@@ -4,6 +4,7 @@ from fastapi import FastAPI
 
 from src.api.exception_handler import register_exception_handlers
 from src.api.requests import main_router
+from src.container.app_container import init_container
 from src.database.creating import create_database
 from src.infrastructure.kafka import init_producer
 from src.infrastructure.kafka.admin_client import init_admin_client, shutdown_admin_client
@@ -47,6 +48,8 @@ async def lifespan(app: FastAPI):
     await init_producer()
 
     await create_database()
+
+    init_container()
 
     await check_exists_topic(conf.kafka_topics.all_topics)
     consumer_runner = await run_consumer()

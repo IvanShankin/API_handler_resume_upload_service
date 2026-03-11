@@ -15,7 +15,7 @@ async def test_delete_processing(
 
     response = await client_with_db.request(
         "DELETE",
-        "/upload/delete_processing",
+        "/delete_processing",
         content=json.dumps(
             DeleteProcessingRequest(processing_ids=[processing.processing_id]).model_dump()
         ).encode("utf-8"),
@@ -51,7 +51,7 @@ async def test_delete_resumes(
 
     response = await client_with_db.request(
         "DELETE",
-        "/upload/delete_resumes",
+        "/delete_resumes",
         content=json.dumps(
             DeleteResumeRequest(resume_ids=[processing.resume_id]).model_dump()
         ).encode("utf-8"),
@@ -114,7 +114,7 @@ async def test_delete_requirement(
 
     response = await client_with_db.request(
         "DELETE",
-        "/upload/delete_requirements",
+        "/delete_requirements",
         content=json.dumps(
             DeleteRequirementsRequest(requirement_ids=requirement_ids).model_dump()
         ).encode("utf-8"),
