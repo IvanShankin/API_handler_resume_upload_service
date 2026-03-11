@@ -10,7 +10,7 @@ from src.service.requirements import get_requirement_service, RequirementService
 from src.service.resumes import get_resume_service, ResumeService
 
 
-router = APIRouter(prefix="/upload")
+router = APIRouter()
 
 
 @router.post('/create_requirement/text', response_model=RequirementsOut)

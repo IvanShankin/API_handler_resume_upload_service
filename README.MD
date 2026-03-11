@@ -54,14 +54,14 @@ docker-compose up -d
 ### Работа с данными
 | Метод | Эндпоинт                         | Описание                                             |
 |-------|----------------------------------|------------------------------------------------------|
-| POST  | `upload/create_requirement/text` | создание требований (текст)                          |
-| POST  | `upload/create_requirement/file` | создание требований (файл)                           |
-| POST  | `upload/create_resume/text`      | создание резюме (текст)                              |
-| POST  | `upload/create_resume/file`      | создание резюме (файл)                               |
-| POST  | `upload/start_processing`        | запуск обработки резюме                              |
-| POST  | `upload/delete_processing`       | удаление обработки                                   |
-| POST  | `upload/delete_resumes`          | удаление резюме и связанную обработку                |
-| POST  | `upload/delete_requirements`     | удаление требований и связанных резюме с обработками |
+| POST  | `create_requirement/text` | создание требований (текст)                          |
+| POST  | `create_requirement/file` | создание требований (файл)                           |
+| POST  | `create_resume/text`      | создание резюме (текст)                              |
+| POST  | `create_resume/file`      | создание резюме (файл)                               |
+| POST  | `start_processing`        | запуск обработки резюме                              |
+| POST  | `delete_processing`       | удаление обработки                                   |
+| POST  | `delete_resumes`          | удаление резюме и связанную обработку                |
+| POST  | `delete_requirements`     | удаление требований и связанных резюме с обработками |
 
 ## Конфигурация
 Основные настройки сервиса находятся в:

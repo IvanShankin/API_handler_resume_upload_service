@@ -8,7 +8,7 @@ from src.service.processing import ProcessingService, get_processing_service
 from src.service.requirements import RequirementService, get_requirement_service
 from src.service.resumes import ResumeService, get_resume_service
 
-router = APIRouter(prefix="/upload")
+router = APIRouter()
 
 
 @router.delete(
@@ -46,7 +46,7 @@ async def delete_resume(
 @router.delete(
     '/delete_requirements',
     response_model=DeleteRequirementsResponse,
-    description="Удалит требование, резюме и все резюме связанные с ним"
+    description="Удалит требование, резюме и все обработки связанные с ним"
 )
 async def delete_requirements(
     data: DeleteRequirementsRequest,
