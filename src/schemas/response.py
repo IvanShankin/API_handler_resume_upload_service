@@ -9,12 +9,17 @@ class UserOut(BaseModel):
 
 class RequirementsOut(BaseModel):
     requirement_id: int
+    user_id: int
+    requirement: str
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class ResumeOut(BaseModel):
     resume_id: int
+    user_id: int
+    requirement_id: int
+    resume: str
 
     model_config = ConfigDict(from_attributes=True)
 

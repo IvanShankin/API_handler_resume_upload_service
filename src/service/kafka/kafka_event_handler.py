@@ -44,6 +44,7 @@ class KafkaEventHandlerService:
         """
         :return: Успех обработки. Если уже было обработанно ранее, то вернёт False
         """
+        self.logger.info(f"Получено новое сообщение от kafka")
         message_id = self._get_message_uid(msg)
 
         if await self.kafka_message_cache.get(message_id):

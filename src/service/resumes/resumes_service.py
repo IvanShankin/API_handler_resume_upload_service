@@ -79,6 +79,8 @@ class ResumeService:
                 # flush чтобы поймать IntegrityError здесь
                 await self.session_db.flush()
 
+            await self.session_db.commit()
+
         except IntegrityError as e:
             raise InsertionErrorService() from e
 
@@ -160,6 +162,9 @@ class ResumeService:
                     requirement_ids=requirement_ids,
                 )
             )
+            print("Отправили событие")
+        else:
+            print("НЕ отправили событие")
 
         return DeleteResumeResponse(resume_ids=resume_ids, processing_ids=processing_ids)
 

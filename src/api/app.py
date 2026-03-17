@@ -12,6 +12,7 @@ from src.infrastructure.kafka.consumers.run_consumers import run_consumer
 from src.infrastructure.kafka.topic_manager import check_exists_topic
 from src.infrastructure.redis import init_redis, close_redis
 from src.service.config import init_config
+from src.service.utils.logger import setup_logging
 
 _app: Optional[FastAPI] = None
 
@@ -43,6 +44,7 @@ def get_app():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     conf = init_config()
+    setup_logging(conf.paths.log_file)
     await init_redis()
     await init_admin_client()
     await init_producer()
