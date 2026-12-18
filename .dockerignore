@@ -1,4 +1,12 @@
 **/__pycache__/
 **/.venv/
 **/.git/
+**/.pytest_cache/
 **/*.log
+.env
+.test.env
+.idea/
+media/
+media_test/
+tests/
+.github/

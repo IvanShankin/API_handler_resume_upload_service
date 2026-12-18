@@ -3,3 +3,8 @@ __pycache__/
 *.log
 .env
 .test.env
+.venv/
+.pytest_cache/
+.idea/
+media/
+media_test/

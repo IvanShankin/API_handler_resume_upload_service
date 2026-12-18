@@ -1,56 +1,49 @@
-import fakeredis
-import pytest_asyncio
-import warnings
+import asyncio
+import os
 
-warnings.filterwarnings("ignore", category=DeprecationWarning)
-
-from sqlalchemy.ext.asyncio import AsyncSession
+from dotenv import load_dotenv
 from sqlalchemy import delete
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from helper_func import FakeAdminClient
-from src.api.app import init_fastapi_app
-from src.database.creating import create_database
-from src.database.models import Users, Requirements, Resumes, Processing
-from src.infrastructure.kafka.admin_client import set_admin_client
-from src.infrastructure.kafka.topic_manager import check_exists_topic
-from src.infrastructure.redis import get_redis, set_redis
-from src.service.config import init_config
+os.environ["MODE"] = "TEST"
+load_dotenv(dotenv_path=".test.env", override=False)
 
-# НЕ УДАЛЯТЬ ИСПОЛЬЗУЕТСЯ В ТЕСТАХ
-from tests.help_fixtures import client_with_db, session_db, replace_producer
-from tests.receiving_fixtures import producer_service_fix, user_service_fix, create_user, requirement_service_fix, \
-create_requirement, resume_service_fix, processing_service_fix, create_resume, create_processing, kafka_event_handler_fix, \
-processing_cache_repo_fix
+import pytest  # noqa: E402
+import pytest_asyncio  # noqa: E402
+
+from src.core.config import Config  # noqa: E402
+from src.core.database.creating import create_database  # noqa: E402
+from src.modules.db_models import (  # noqa: E402
+    OutboxMessage,
+    ProcessedMessage,
+    Processing,
+    Requirement,
+    Resume,
+    User,
+)
+from tests.fixturs import *  # noqa: F401, F403, E402
 
 
-@pytest_asyncio.fixture(scope='session', autouse=True)
-async def start_test():
-    conf = init_config()
-    if conf.env.mode != "TEST":
-        raise Exception("Используется основная БД!")
-
-    await create_database()
-    await set_redis(fakeredis.aioredis.FakeRedis())
-    await set_admin_client(FakeAdminClient())
-    await check_exists_topic(conf.kafka_topics.all_topics)
-
-    init_fastapi_app()
+@pytest.fixture(scope="session", autouse=True)
+def start_test(config_fix: Config):
+    if config_fix.env.mode != "TEST":
+        raise RuntimeError("Тесты должны запускаться строго с MODE=TEST!")
+    asyncio.run(create_database(config_fix))
 
 
 @pytest_asyncio.fixture(scope="function", autouse=True)
 async def clearing_db(session_db: AsyncSession):
-    """Очищает базу банных"""
-    # удаляем обязательно в таком порядке
+    """Очищает БД перед каждым тестом в правильном порядке FK."""
     await session_db.execute(delete(Processing))
-    await session_db.execute(delete(Resumes))
-    await session_db.execute(delete(Requirements))
-    await session_db.execute(delete(Users))
+    await session_db.execute(delete(Resume))
+    await session_db.execute(delete(Requirement))
+    await session_db.execute(delete(OutboxMessage))
+    await session_db.execute(delete(ProcessedMessage))
+    await session_db.execute(delete(User))
     await session_db.commit()
 
 
 @pytest_asyncio.fixture(scope="function", autouse=True)
-async def clearing_redis():
-    redis = get_redis()
-    await redis.flushall()
-    await redis.aclose()
-    return redis
+async def clearing_redis(fake_redis_client):
+    """Очищает Redis перед каждым тестом."""
+    await fake_redis_client.flushall()

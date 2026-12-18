@@ -1,0 +1,7 @@
+Single-database configuration for Alembic.
+
+Команды:
+  alembic revision --autogenerate -m "описание_миграции"
+  alembic upgrade head
+  alembic downgrade -1
+  alembic check

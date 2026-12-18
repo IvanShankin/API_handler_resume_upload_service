@@ -1,26 +1,21 @@
-FROM python:3.13.3
-WORKDIR /app
-EXPOSE 8000
+FROM python:3.13-slim
 
-# Установка зависимостей для PostgreSQL клиента
-RUN apt-get update && apt-get install -y \
+WORKDIR /app
+EXPOSE 8001
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
     libpq-dev \
+    curl \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-# Установка шрифтов
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-    fonts-dejavu \
-    fonts-liberation && \
-    fc-cache -fv && \
-    rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-
 ENV PYTHONPATH=/app
+ENV PYTHONUNBUFFERED=1
 
-CMD ["python", "src/main.py"]
+CMD ["sh", "-c", "alembic upgrade head && exec python src/main.py"]
